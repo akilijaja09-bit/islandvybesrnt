@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Island Vybes Rental</title>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+    header { background: #ff7b00; color: white; padding: 20px; text-align: center; }
+    nav { background: #c1121f; padding: 10px; text-align: center; }
+    nav a { color: white; margin: 10px; text-decoration: none; font-weight: bold; }
+    section { padding: 20px; }
+    .card { background: white; padding: 15px; margin: 10px 0; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .btn { background: #ff7b00; color: white; padding: 8px 12px; border: none; border-radius: 5px; cursor: pointer; }
+    input, select { width: 100%; padding: 8px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Island Vybes Rental</h1>
+  <p>Book your party equipment easily</p>
+</header>
+
+<section>
+  <h2>Book Equipment</h2>
+  <div class="card">
+    <form id="bookingForm">
+      <input type="text" id="name" placeholder="Name" required>
+      <input type="email" id="email" placeholder="Email" required>
+
+      <select id="equipment">
+        <option value="120">Sound System ($120/day)</option>
+        <option value="150">Party Tent ($150/day)</option>
+        <option value="80">Tables & Chairs ($80/day)</option>
+      </select>
+
+      <input type="date" id="eventDate" required>
+      <input type="number" id="days" min="1" value="1" required>
+
+      <p id="totalPrice"></p>
+
+      <button type="submit" class="btn">Book Now</button>
+    </form>
+  </div>
+</section>
+
+<script>
+  // 🔥 REPLACE WITH YOUR FIREBASE CONFIG
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  // DATE RESTRICTION
+  const dateInput = document.getElementById("eventDate");
+  const today = new Date();
+  today.setDate(today.getDate() + 7);
+  dateInput.min = today.toISOString().split("T")[0];
+
+  // PRICE CALC
+  const equipment = document.getElementById("equipment");
+  const days = document.getElementById("days");
+  const totalPrice = document.getElementById("totalPrice");
+
+  function calc() {
+    totalPrice.textContent = "Total: $" + (equipment.value * days.value);
+  }
+
+  equipment.addEventListener("change", calc);
+  days.addEventListener("input", calc);
+
+  // SAVE TO DATABASE
+  document.getElementById("bookingForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const selectedDate = new Date(dateInput.value);
+    const minDate = new Date();
+    minDate.setDate(minDate.getDate() + 7);
+
+    if (selectedDate < minDate) {
+      alert("Must book at least 7 days in advance");
+      return;
+    }
+
+    const booking = {
+      name: document.getElementById("name").value,
+      email: document.getElementById("email").value,
+      equipment: equipment.options[equipment.selectedIndex].text,
+      days: days.value,
+      date: dateInput.value,
+      total: totalPrice.textContent,
+      createdAt: new Date()
+    };
+
+    try {
+      await db.collection("bookings").add(booking);
+      alert("Booking saved successfully!");
+      document.getElementById("bookingForm").reset();
+      totalPrice.textContent = "";
+    } catch (err) {
+      alert("Error saving booking");
+      console.error(err);
+    }
+  });
+</script>
+
+</body>
+</html>
